@@ -1,0 +1,11 @@
+version: 2
+sources:
+  - name: raw
+    description: Public files fetched by `mup.ingest`, checked by SHA-256, with a row number added.
+    meta:
+      external_location: "read_csv('../data/raw/{name}_raw.csv', header=true, all_varchar=true)"
+    tables:
+      - name: hillstrom
+        description: MineThatData e-mail test (2008), 64,000 customers, three randomised arms.
+      - name: bank
+        description: UCI Bank Marketing, bank-additional-full.csv, 41,188 calls in calendar order.

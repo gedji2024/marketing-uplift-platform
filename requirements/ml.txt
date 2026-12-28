@@ -1,0 +1,13 @@
+numpy
+pandas
+scikit-learn
+xgboost
+mlflow
+duckdb
+scipy
+matplotlib
+confluent-kafka
+pyarrow
+pyyaml
+pytest
+scikit-uplift

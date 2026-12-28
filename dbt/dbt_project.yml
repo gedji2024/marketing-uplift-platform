@@ -1,0 +1,13 @@
+name: mup
+version: "1.0"
+profile: mup
+model-paths: ["models"]
+test-paths: ["tests"]
+vars:
+  salt: "mup-v1"
+  train_pct: 60
+models:
+  mup:
+    staging: {+materialized: view}
+    intermediate: {+materialized: table}
+    marts: {+materialized: external}

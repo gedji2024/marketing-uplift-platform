@@ -1,0 +1,75 @@
+version: 2
+models:
+  - name: stg_hillstrom
+    description: Typed e-mail test data, one row per customer.
+    columns:
+      - name: customer_id
+        description: Row number in the source file (the file has no customer key).
+        data_tests: [unique, not_null]
+      - name: arm
+        data_tests:
+          - accepted_values: {arguments: {values: ["Mens E-Mail", "Womens E-Mail", "No E-Mail"]}}
+      - name: zip_area
+        data_tests:
+          - accepted_values: {arguments: {values: ["urban", "suburban", "rural"]}}
+      - name: channel
+        data_tests:
+          - accepted_values: {arguments: {values: ["phone", "web", "multichannel"]}}
+      - name: history_usd
+        data_tests: [not_null]
+  - name: stg_bank_calls
+    description: Typed bank call records. Contains call_seconds, which is not usable for prediction.
+    columns:
+      - name: call_id
+        data_tests: [unique, not_null]
+      - name: call_seconds
+        description: Call length in seconds. Known only after the call, so it leaks the outcome.
+      - name: contact_type
+        data_tests:
+          - accepted_values: {arguments: {values: ["cellular", "telephone"]}}
+  - name: int_bank_calendar
+    description: Adds the call year (inferred from month order) and the time-based split.
+    columns:
+      - name: time_split
+        data_tests:
+          - accepted_values: {arguments: {values: ["train", "validation", "test"]}}
+  - name: int_hillstrom_split
+    description: Adds a hash-based train/test split.
+  - name: mart_uplift_features
+    description: One row per customer with model features, arm and outcomes.
+    columns:
+      - name: customer_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships: {arguments: {to: ref('stg_hillstrom'), field: customer_id}}
+  - name: mart_propensity_features
+    description: One row per call with features known before the call, and the subscription outcome.
+    columns:
+      - name: call_id
+        data_tests: [unique, not_null]
+      - name: subscribed
+        data_tests:
+          - accepted_values: {arguments: {values: [0, 1], quote: false}}
+  - name: audit_call_duration
+    description: Call length only, kept apart for the leak ablation.
+  - name: mart_experiment_summary
+    description: Outcome rates by arm, used to cross-check the Python A/B analysis.
+unit_tests:
+  - name: year_increments_when_month_goes_down
+    model: int_bank_calendar
+    given:
+      - input: ref('stg_bank_calls')
+        rows:
+          - {call_id: 1, month_name: may}
+          - {call_id: 2, month_name: dec}
+          - {call_id: 3, month_name: mar}
+          - {call_id: 4, month_name: may}
+          - {call_id: 5, month_name: jun}
+    expect:
+      rows:
+        - {call_id: 1, call_period: 200805, time_split: train}
+        - {call_id: 2, call_period: 200812, time_split: train}
+        - {call_id: 3, call_period: 200903, time_split: train}
+        - {call_id: 4, call_period: 200905, time_split: validation}
+        - {call_id: 5, call_period: 200906, time_split: test}

@@ -1,0 +1,24 @@
+seed: 20261228
+data:
+  salt: "mup-v1"            # hash split for Hillstrom, computed in dbt
+  hillstrom_train_pct: 60   # remaining 40 % is the untouched test set
+propensity:
+  forbidden: [duration]
+  bootstrap: 1000
+  gate: {min_auc_ci_low: 0.60, max_ece: 0.05}
+uplift:
+  primary: {treatment: "Womens E-Mail", outcome: visit}
+  secondary: {treatment: "Mens E-Mail", outcome: visit}
+  cv_folds: 5
+  bootstrap: 1000
+decision:                   # ASSUMED economics, not observed in the data
+  value_per_visit: 2.00
+  cost_per_contact: 0.10    # break-even uplift = 5 points
+  cost_grid: [0.002, 0.02, 0.06, 0.10, 0.14, 0.20]
+ab_test: {alpha: 0.05, power: 0.80}
+stream:
+  events: 6000
+  rate_per_s: 300
+  consumer_kills: 3
+  broker_kills: 1
+drift: {psi_warn: 0.10, psi_alert: 0.25, bins: 10}
